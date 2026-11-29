@@ -1,0 +1,10 @@
+services:
+  backend:
+    build: ./backend
+    container_name: organizador-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/uploads:/app/uploads
+    restart: unless-stopped
