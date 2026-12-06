@@ -89,10 +89,10 @@ def create_material(
 
 def read_materiais(session: Session):
     statement = select(MaterialModel).where(
-    MaterialModel.deleted_at.is_(None)
-)
+        MaterialModel.deleted_at.is_(None)
+    )
 
-return session.exec(statement).all()
+    return session.exec(statement).all()
 
 
 def read_material(material_id: UUID, session: Session):
