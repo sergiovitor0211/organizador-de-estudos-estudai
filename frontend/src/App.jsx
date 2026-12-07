@@ -86,54 +86,61 @@ const dadosGrafico = useMemo(() => {
     }
   }
 
-  useEffect(() => {
-    carregarDados();
-  }, []);
+ useEffect(() => {
+  const iniciarCarregamento = async () => {
+    await carregarDados();
+  };
+
+  iniciarCarregamento();
+}, []);
 
   async function executarAcao(acao, sucesso) {
-    setErro("");
-    setMensagem("");
-    setSalvando(true);
+  setMensagem("");
+  setSalvando(true);
 
-    try {
-      await acao();
+  try {
+    await acao();
 
-      if (sucesso) {
-        setMensagem(sucesso);
-      }
-
-      await carregarDados();
-    } catch (error) {
-      setErro(error.message || "Ocorreu um erro. Tente novamente.");
-    } finally {
-      setSalvando(false);
+    if (sucesso) {
+      setMensagem(sucesso);
     }
+
+    await carregarDados();
+    return true;
+  } catch (error) {
+    setErro(error.message || "Ocorreu um erro. Tente novamente.");
+    return false;
+  } finally {
+    setSalvando(false);
   }
+}
 
   async function criarDisciplina(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (nomeDisciplina.trim().length < 1) {
-      setErro("O nome da disciplina precisa ter pelo menos 1 caracteres.");
-      return;
-    }
+  if (nomeDisciplina.trim().length < 2) {
+    setErro("O nome da disciplina precisa ter pelo menos 2 caracteres.");
+    return;
+  }
 
-    await executarAcao(
-      () => api("/disciplinas/", {
-        method: "POST",
-        body: {
-          nome: nomeDisciplina.trim(),
-          professor: professor.trim() || null,
-          descricao: descricaoDisciplina.trim() || null,
-        },
-      }),
-      "Disciplina criada!"
-    );
+  const sucesso = await executarAcao(
+    () => api("/disciplinas/", {
+      method: "POST",
+      body: {
+        nome: nomeDisciplina.trim(),
+        professor: professor.trim() || null,
+        descricao: descricaoDisciplina.trim() || null,
+      },
+    }),
+    "Disciplina criada!"
+  );
 
+  if (sucesso) {
     setNomeDisciplina("");
     setProfessor("");
     setDescricaoDisciplina("");
   }
+}
 
   async function excluirDisciplina(id) {
     if (!window.confirm("Excluir esta disciplina? As atividades e materiais vinculados também podem ser afetados.")) {
@@ -147,37 +154,39 @@ const dadosGrafico = useMemo(() => {
   }
 
   async function criarAtividade(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!disciplinaSelecionada) {
-      setErro("Selecione uma disciplina antes de cadastrar uma atividade.");
-      return;
-    }
+  if (!disciplinaSelecionada) {
+    setErro("Selecione uma disciplina antes de cadastrar uma atividade.");
+    return;
+  }
 
-    if (tituloAtividade.trim().length < 1 || !prazoAtividade) {
-      setErro("Informe um título e um prazo válido para a atividade.");
-      return;
-    }
+  if (tituloAtividade.trim().length < 2 || !prazoAtividade) {
+    setErro("Informe um título com pelo menos 2 caracteres e um prazo válido.");
+    return;
+  }
 
-    await executarAcao(
-      () => api("/atividades/", {
-        method: "POST",
-        body: {
-          titulo: tituloAtividade.trim(),
-          descricao: descricaoAtividade.trim() || null,
-          tipo: tipoAtividade,
-          prazo: prazoAtividade,
-          status: "Pendente",
-          disciplina_id: disciplinaSelecionada,
-        },
-      }),
-      "Atividade cadastrada!"
-    );
+  const sucesso = await executarAcao(
+    () => api("/atividades/", {
+      method: "POST",
+      body: {
+        titulo: tituloAtividade.trim(),
+        descricao: descricaoAtividade.trim() || null,
+        tipo: tipoAtividade,
+        prazo: prazoAtividade,
+        status: "Pendente",
+        disciplina_id: disciplinaSelecionada,
+      },
+    }),
+    "Atividade cadastrada!"
+  );
 
+  if (sucesso) {
     setTituloAtividade("");
     setDescricaoAtividade("");
     setPrazoAtividade("");
   }
+}
 
   async function alternarStatus(atividade) {
     const novoStatus = atividade.status === "Concluída" ? "Pendente" : "Concluída";
@@ -210,40 +219,42 @@ const dadosGrafico = useMemo(() => {
   }
 
   async function enviarMaterial(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!disciplinaSelecionada) {
-      setErro("Selecione uma disciplina antes de enviar um material.");
-      return;
-    }
+  if (!disciplinaSelecionada) {
+    setErro("Selecione uma disciplina antes de enviar um material.");
+    return;
+  }
 
-    if (!nomeMaterial.trim() || !arquivoMaterial) {
-      setErro("Informe o nome e selecione um arquivo PDF.");
-      return;
-    }
+  if (nomeMaterial.trim().length < 2 || !arquivoMaterial) {
+    setErro("Informe um nome com pelo menos 2 caracteres e selecione um PDF.");
+    return;
+  }
 
-    if (
-      arquivoMaterial.type !== "application/pdf" &&
-      !arquivoMaterial.name.toLowerCase().endsWith(".pdf")
-    ) {
-      setErro("O arquivo precisa estar no formato PDF.");
-      return;
-    }
+  if (
+    arquivoMaterial.type !== "application/pdf" &&
+    !arquivoMaterial.name.toLowerCase().endsWith(".pdf")
+  ) {
+    setErro("O arquivo precisa estar no formato PDF.");
+    return;
+  }
 
-    const dados = new FormData();
-    dados.append("nome", nomeMaterial.trim());
-    dados.append("disciplina_id", disciplinaSelecionada);
-    dados.append("arquivo", arquivoMaterial);
+  const dados = new FormData();
+  dados.append("nome", nomeMaterial.trim());
+  dados.append("disciplina_id", disciplinaSelecionada);
+  dados.append("arquivo", arquivoMaterial);
 
-    await executarAcao(
-      () => api("/materiais/", { method: "POST", body: dados }),
-      "Material enviado!"
-    );
+  const sucesso = await executarAcao(
+    () => api("/materiais/", { method: "POST", body: dados }),
+    "Material enviado!"
+  );
 
+  if (sucesso) {
     setNomeMaterial("");
     setArquivoMaterial(null);
     event.target.reset();
   }
+}
 
   async function excluirMaterial(id) {
     if (!window.confirm("Deseja excluir este material?")) {
@@ -272,7 +283,7 @@ const dadosGrafico = useMemo(() => {
     <main className="estrutura-aplicativo">
       <header className="barra-superior">
         <div>
-          <h0 className = "titulo"> Estudai </h0>
+          <h1 className="titulo">Estudai</h1>
           <p className="texto-grande">ORGANIZAÇÃO ACADÊMICA</p>
         </div>
 

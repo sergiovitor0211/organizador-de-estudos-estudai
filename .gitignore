@@ -34,6 +34,7 @@ env/
 *.db
 *.db-shm
 *.db-wal
+backend/data/
 
 # Arquivos enviados
 backend/uploads/*
